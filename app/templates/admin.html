@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<header class="admin-head">
+  <h1>Leads</h1>
+  <a class="button secondary" href="{{ url_for('export_csv') }}">Export CSV</a>
+</header>
+
+<section class="stats" aria-label="Summary">
+  <div><span>{{ stats.total }}</span>Total leads</div>
+  <div><span>{{ stats.synced }}</span>Synced to CRM</div>
+  <div><span>{{ stats.failed }}</span>Failed syncs</div>
+  <div><span>{{ stats.avg_score|int }}</span>Avg. score</div>
+</section>
+
+<nav class="filters" aria-label="Filter by CRM status">
+  <a href="{{ url_for('admin') }}" {% if not status %}aria-current="page"{% endif %}>All</a>
+  {% for s in ["synced", "failed", "pending", "skipped"] %}
+    <a href="{{ url_for('admin', status=s) }}" {% if status == s %}aria-current="page"{% endif %}>{{ s|capitalize }}</a>
+  {% endfor %}
+</nav>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>#</th><th>Name</th><th>Business</th><th>Contact</th><th class="num">Revenue/mo</th>
+        <th class="num">Requested</th><th>Product</th><th class="num">Score</th><th>CRM</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for l in leads %}
+    <tr>
+      <td>{{ l.id }}</td>
+      <td>{{ l.first_name }} {{ l.last_name }}</td>
+      <td>{{ l.business_name }}</td>
+      <td>{{ l.email }}<br><small>{{ l.phone }}</small></td>
+      <td class="num">{{ "${:,}".format(l.monthly_revenue) if l.monthly_revenue else "—" }}</td>
+      <td class="num">{{ "${:,}".format(l.amount_requested) if l.amount_requested else "—" }}</td>
+      <td>{{ products.get(l.product_interest, l.product_interest) }}</td>
+      <td class="num"><span class="score {{ 'hot' if l.score >= 70 else 'warm' if l.score >= 45 else 'cold' }}">{{ l.score }}</span></td>
+      <td><span class="pill {{ l.crm_status }}">{{ l.crm_status }}</span></td>
+      <td>
+        {% if l.crm_status in ("failed", "skipped", "pending") %}
+        <form method="post" action="{{ url_for('retry', lead_id=l.id) }}">
+          <button class="small" type="submit">Retry sync</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="10" class="empty">No leads yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

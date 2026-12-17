@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% macro field(name, label, type="text", required=True, placeholder="", autocomplete="") -%}
+  <div class="field{% if errors.get(name) %} has-error{% endif %}">
+    <label for="{{ name }}">{{ label }}{% if not required %} <span class="opt">(optional)</span>{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values.get(name, '') }}"
+           placeholder="{{ placeholder }}" {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           {% if required %}required{% endif %}
+           {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-err"{% endif %}>
+    {% if errors.get(name) %}<p class="err" id="{{ name }}-err">{{ errors[name] }}</p>{% endif %}
+  </div>
+{%- endmacro %}
+{% block content %}
+<h1>See what your business qualifies for</h1>
+<p class="lede">Two minutes, no credit pull. A funding specialist reviews every application.</p>
+
+<form method="post" action="{{ url_for('apply') }}" novalidate>
+  <div class="row">
+    {{ field("first_name", "First name", autocomplete="given-name") }}
+    {{ field("last_name", "Last name", autocomplete="family-name") }}
+  </div>
+  <div class="row">
+    {{ field("email", "Email", type="email", autocomplete="email") }}
+    {{ field("phone", "Phone", type="tel", placeholder="(555) 555-5555", autocomplete="tel") }}
+  </div>
+  {{ field("business_name", "Business name", autocomplete="organization") }}
+  <div class="row">
+    {{ field("monthly_revenue", "Monthly revenue", required=False, placeholder="e.g. 85k") }}
+    {{ field("years_in_business", "Years in business", required=False, placeholder="e.g. 3") }}
+  </div>
+  {{ field("amount_requested", "Amount needed", required=False, placeholder="e.g. 150k") }}
+
+  <div class="field{% if errors.get('product_interest') %} has-error{% endif %}">
+    <label for="product_interest">What do you need it for?</label>
+    <select id="product_interest" name="product_interest">
+      {% for key, label in products.items() %}
+        <option value="{{ key }}" {% if values.get('product_interest') == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.get('product_interest') %}<p class="err">{{ errors['product_interest'] }}</p>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="notes">Anything we should know? <span class="opt">(optional)</span></label>
+    <textarea id="notes" name="notes" rows="3">{{ values.get('notes', '') }}</textarea>
+  </div>
+
+  <!-- Honeypot: hidden from people, filled in by bots -->
+  <div class="hp" aria-hidden="true">
+    <label for="website">Website</label>
+    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+  </div>
+  <input type="hidden" name="source" value="{{ request.args.get('utm_source', 'website') }}">
+
+  <div class="field check{% if errors.get('consent') %} has-error{% endif %}">
+    <input id="consent" name="consent" type="checkbox" {% if values.get('consent') %}checked{% endif %}>
+    <label for="consent">I agree to be contacted by phone, text and email about financing options.</label>
+    {% if errors.get('consent') %}<p class="err">{{ errors['consent'] }}</p>{% endif %}
+  </div>
+
+  <button type="submit">Check my options</button>
+</form>
+{% endblock %}
